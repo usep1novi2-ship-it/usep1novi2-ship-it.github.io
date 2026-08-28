@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detektif Pemilah Sampah - Arcade Edition</title>
+    <style>
+        /* CSS RESET & RETRO STYLING */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: #fdf6e3;
+            color: #268bd2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* HEADER & HUD */
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            color: #d33682;
+            text-shadow: 3px 3px #fdf6e3, 5px 5px #b58900;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .hud {
+            display: flex;
+            gap: 20px;
+            background: #fff;
+            border: 4px solid #268bd2;
+            box-shadow: 6px 6px 0px #b58900;
+            padding: 12px 25px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .hud-item span {
+            color: #dc322f;
+        }
+
+        /* FEEDBACK BANNER */
+        #feedback-banner {
+            height: 40px;
+            margin: 15px 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: all 0.2s ease;
+        }
+
+        .correct { color: #859900; }
+        .wrong { color: #dc322f; }
+
+        /* AREA SAMPAH (SOURCE) */
+        .trash-zone {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            min-height: 100px;
+            width: 100%;
+            max-width: 800px;
+            padding: 15px;
+            background: #eee8d5;
+            border: 3px dashed #b58900;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .trash-item {
+            font-size: 1.1rem;
+            font-weight: bold;
+            background: #ffffff;
+            border: 3px solid #000;
+            box-shadow: 4px 4px 0px #000;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: grab;
+            transition: transform 0.1s;
+            background-color: #fff8dc;
+        }
+
+        .trash-item:active {
+            cursor: grabbing;
+            transform: scale(1.05);
+        }
+
+        /* TONG SAMPAH (TARGETS) */
+        .bins-container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 850px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .bin {
+            flex: 1;
+            min-width: 220px;
+            background: #fff;
+            border: 4px solid #333;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 6px 6px 0px #cb4b16;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .bin h2 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+            border-bottom: 3px solid #333;
+            padding-bottom: 5px;
+        }
+
+        /* WARNA SPESIFIK TONG */
+        .bin[data-category="organik"] { border-color: #859900; box-shadow: 6px 6px 0px #859900; }
+        .bin[data-category="anorganik"] { border-color: #268bd2; box-shadow: 6px 6px 0px #268bd2; }
+        .bin[data-category="b3"] { border-color: #dc322f; box-shadow: 6px 6px 0px #dc322f; }
+
+        /* ANIMASI DRAG OVER */
+        .bin.drag-over {
+            transform: scale(1.05);
+            background-color: #fdf6e3;
+            border-style: dashed;
+        }
+
+        /* TOMBOL RESET */
+        .btn-reset {
+            margin-top: 30px;
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background-color: #b58900;
+            color: #fff;
+            border: 3px solid #000;
+            box-shadow: 4px 4px 0px #000;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .btn-reset:hover {
+            background-color: #cb4b16;
+        }
+
+        .btn-reset:active {
+            box-shadow: 0px 0px 0px #000;
+            transform: translate(4px, 4px);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🕵️ DETEKTIF PEMILAH SAMPAH by UJ 🕵️</h1>
+        <div class="hud">
+            <div class="hud-item">Skor: <span id="score">0</span></div>
+            <div class="hud-item">Target: <span id="target">0/6</span></div>
+        </div>
+    </header>
+
+    <div id="feedback-banner">Tarik sampah ke tong yang tepat!</div>
+
+    <div class="trash-zone" id="trash-zone"></div>
+
+    <div class="bins-container">
+        <div class="bin" data-category="organik">
+            <h2>Organik ❤️</h2>
+        </div>
+        <div class="bin" data-category="anorganik">
+            <h2>Anorganik 🎶</h2>
+        </div>
+        <div class="bin" data-category="b3">
+            <h2>B3 🤖</h2>
+        </div>
+    </div>
+
+    <button class="btn-reset" onclick="initGame()">🔄 Ulangi Game</button>
+
+    <script>
+        // DATA ITEM SAMPAH
+        const trashData = [
+            { id: 1, name: "🍌 Kulit Pisang", category: "organik" },
+            { id: 2, name: "🍎 Sisa Apel", category: "organik" },
+            { id: 3, name: "🥤 Botol Plastik", category: "anorganik" },
+            { id: 4, name: "🥫 Kaleng Bekas", category: "anorganik" },
+            { id: 5, name: "🔋 Baterai Bekas", category: "b3" },
+            { id: 6, name: "💡 Lampu Rusak", category: "b3" }
+        ];
+
+        let score = 0;
+        let sortedCount = 0;
+        const totalItems = 6;
+
+        // ELEMENT REF
+        const scoreEl = document.getElementById("score");
+        const targetEl = document.getElementById("target");
+        const feedbackEl = document.getElementById("feedback-banner");
+        const trashZone = document.getElementById("trash-zone");
+        const bins = document.querySelectorAll(".bin");
+
+        // INISIALISASI GAME
+        function initGame() {
+            score = 0;
+            sortedCount = 0;
+            updateHUD();
+            feedbackEl.textContent = "Tarik sampah ke tong yang tepat!";
+            feedbackEl.className = "";
+
+            // Bersihkan area
+            trashZone.innerHTML = "";
+            bins.forEach(bin => {
+                const items = bin.querySelectorAll(".trash-item");
+                items.forEach(item => item.remove());
+            });
+
+            // Acak Sampah (Fisher-Yates Shuffle)
+            const shuffledTrash = [...trashData].sort(() => Math.random() - 0.5);
+
+            // Buat Elemen Sampah
+            shuffledTrash.forEach(item => {
+                const el = document.createElement("div");
+                el.classList.add("trash-item");
+                el.setAttribute("draggable", "true");
+                el.setAttribute("id", `trash-${item.id}`);
+                el.dataset.category = item.category;
+                el.textContent = item.name;
+
+                // Event Drag Start
+                el.addEventListener("dragstart", (e) => {
+                    e.dataTransfer.setData("text/plain", JSON.stringify(item));
+                });
+
+                trashZone.appendChild(el);
+            });
+        }
+
+        function updateHUD() {
+            scoreEl.textContent = score;
+            targetEl.textContent = `${sortedCount}/${totalItems}`;
+        }
+
+        // DRAG & DROP LOGIC UNTUK TONG SAMPAH
+        bins.forEach(bin => {
+            bin.addEventListener("dragover", (e) => {
+                e.preventDefault();
+                bin.classList.add("drag-over");
+            });
+
+            bin.addEventListener("dragleave", () => {
+                bin.classList.remove("drag-over");
+            });
+
+            bin.addEventListener("drop", (e) => {
+                e.preventDefault();
+                bin.classList.remove("drag-over");
+
+                const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+                const draggedEl = document.getElementById(`trash-${data.id}`);
+
+                // Cek jika item sudah dipindahkan sebelumnya
+                if (!draggedEl || bin.contains(draggedEl)) return;
+
+                const targetCategory = bin.dataset.category;
+
+                if (data.category === targetCategory) {
+                    // JAWABAN BENAR
+                    score += 100;
+                    sortedCount++;
+                    bin.appendChild(draggedEl);
+                    draggedEl.setAttribute("draggable", "false"); // Matikan drag
+                    
+                    feedbackEl.textContent = `✅ Hebat! ${data.name} termasuk sampah ${targetCategory.toUpperCase()}!`;
+                    feedbackEl.className = "correct";
+                } else {
+                    // JAWABAN SALAH
+                    score = Math.max(0, score - 20); // Skor tidak minus
+                    
+                    feedbackEl.textContent = `❌ Ups! ${data.name} BUKAN sampah ${targetCategory.toUpperCase()}!`;
+                    feedbackEl.className = "wrong";
+                }
+
+                updateHUD();
+
+                // CEK KONDISI MENANG
+                if (sortedCount === totalItems) {
+                    setTimeout(() => {
+                        feedbackEl.textContent = `🎉 SELAMAT! Kamu Misi Pemilahan Selesai dengan Skor: ${score}!`;
+                        feedbackEl.className = "correct";
+                    }, 300);
+                }
+            });
+        });
+
+        // Jalankan game saat pertama muat
+        initGame();
+    </script>
+</body>
+</html>
